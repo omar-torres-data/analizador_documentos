@@ -1,9 +1,13 @@
+# Entorno y caché de Python
 .venv/
 __pycache__/
 *.pyc
-datos/
-modelos/
+
+# Datos locales (solo en la raíz del proyecto; la barra inicial evita excluir carpetas de código)
+/datos/
+/modelos/
+/base_vectorial/
+/documentos/
+
+# Claves
 .streamlit/secrets.toml
-# Carpetas de la versión anterior (antes de las cuentas de usuario)
-base_vectorial/
-documentos/

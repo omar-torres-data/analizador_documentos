@@ -7,15 +7,17 @@ LONGITUD_MAXIMA_USUARIO = 30
 PATRON_USUARIO = r"^[a-zA-Z0-9._-]+$"
 
 # ── Contraseña ──
-LONGITUD_MINIMA_CONTRASENA = 8
-EXIGIR_LETRA_Y_NUMERO = True
+LONGITUD_MINIMA_CONTRASENA = 6
+# True obliga a que la contraseña mezcle letras y números.
+EXIGIR_LETRA_Y_NUMERO = False
 
 # ── Códigos de verificación y recuperación (enviados por correo) ──
 DIGITOS_CODIGO = 6
 MINUTOS_VIGENCIA_CODIGO = 15
 MAXIMO_INTENTOS_CODIGO = 5
-# El registro exige confirmar el correo con un código.
-EXIGIR_VERIFICACION_CORREO = True
+# True: el registro exige confirmar el correo con un código (requiere servidor de correo).
+# False: la cuenta queda activa al crearla y el usuario entra de inmediato.
+EXIGIR_VERIFICACION_CORREO = False
 
 # ── Inicio de sesión ──
 MAXIMO_INTENTOS_SESION = 5

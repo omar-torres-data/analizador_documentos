@@ -17,7 +17,7 @@ def registrar_usuario(repositorio, enviador, nombre_usuario, correo, contrasena,
 
     Args:
         repositorio: RepositorioUsuarios.
-        enviador: EnviadorCorreo.
+        enviador: EnviadorCorreo, o None si no se exige confirmar el correo.
         nombre_usuario: Nombre elegido.
         correo: Correo electrónico.
         contrasena: Contraseña elegida.
@@ -42,7 +42,7 @@ def registrar_usuario(repositorio, enviador, nombre_usuario, correo, contrasena,
     cuenta = repositorio.crear_cuenta(
         nombre_usuario, correo, cifrar_contrasena(contrasena), not EXIGIR_VERIFICACION_CORREO
     )
-    if EXIGIR_VERIFICACION_CORREO:
+    if EXIGIR_VERIFICACION_CORREO and enviador is not None:
         emitir_codigo(repositorio, enviador, cuenta, PROPOSITO_VERIFICACION)
     return cuenta
 

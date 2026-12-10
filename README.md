@@ -77,12 +77,11 @@ Analiza una colección de documentos y entrega un Excel.
 
 1. Abre la aplicación en el navegador (en la nube o en el equipo local; ver abajo).
 2. En la pestaña **Crear cuenta**, escribe un nombre de usuario, tu correo y una
-   contraseña de al menos 8 caracteres con letras y números.
-3. Confirma tu correo con el código de 6 cifras que recibes.
-4. Inicia sesión con tu usuario o tu correo.
+   contraseña de al menos 6 caracteres. Entras de inmediato.
+3. Las siguientes veces, inicia sesión con tu usuario o tu correo.
 
 Desde la pantalla de acceso también puedes **recuperar la contraseña**: recibes un código
-por correo y defines una nueva. Desde el menú lateral, en **Cuenta**, puedes cambiar la
+por correo y defines una nueva (requiere el correo configurado; ver más abajo). Desde el menú lateral, en **Cuenta**, puedes cambiar la
 contraseña o cerrar sesión.
 
 Dentro de la aplicación:
@@ -164,7 +163,7 @@ streamlit run app.py
 ```
 
 Abre `http://localhost:8501`. Si no configuraste el correo (`SMTP_*`), en el equipo local
-el código de verificación se muestra en pantalla para poder probar.
+el código de recuperación de contraseña se muestra en pantalla para poder probar.
 
 ---
 
@@ -194,9 +193,9 @@ el código de verificación se muestra en pantalla para poder probar.
 
 **Antes de desplegar:**
 
-- **Configura el correo (`SMTP_*`).** En la nube, el código de verificación nunca se
-  muestra en pantalla. Sin servidor de correo no se pueden crear cuentas. Para Gmail se
-  usa una *contraseña de aplicación* de una cuenta dedicada a la aplicación.
+- **Correo (`SMTP_*`), opcional.** Crear cuentas no lo necesita. Solo se usa para
+  recuperar la contraseña olvidada: en la nube el código nunca se muestra en pantalla.
+  Para Gmail se usa una *contraseña de aplicación* de una cuenta dedicada a la aplicación.
 - En `configuracion/correo.py`, deja `MOSTRAR_CODIGO_SIN_CORREO = False`.
 - El modelo local de vectorización se descarga la primera vez (unos 470 MB). Si el
   servidor se queda sin memoria, usa el modo Voyage AI.
@@ -268,8 +267,10 @@ Principios de diseño:
 - Las claves se leen de variables de entorno (o de *Secrets* en la nube). Nunca están en
   el código.
 - Las contraseñas se guardan cifradas con `scrypt` y sal aleatoria.
-- Los códigos de verificación y recuperación se guardan cifrados, vencen en 15 minutos y
-  admiten 5 intentos.
+- Los códigos de recuperación se guardan cifrados, vencen en 15 minutos y admiten 5
+  intentos.
+- La confirmación del correo al registrarse y las reglas de la contraseña se activan o
+  ajustan en `configuracion/seguridad.py` (hoy: sin confirmación y mínimo 6 caracteres).
 - Tras 5 intentos fallidos de inicio de sesión, la cuenta se bloquea 10 minutos.
 - Los mensajes de error no revelan si un usuario o correo existe.
 - Cada usuario solo ve sus propios documentos y colecciones.

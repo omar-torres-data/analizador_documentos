@@ -1,6 +1,6 @@
 """Caso de uso: iniciar sesión con bloqueo tras varios intentos fallidos."""
 
-from configuracion.seguridad import MAXIMO_INTENTOS_SESION, MINUTOS_BLOQUEO
+from configuracion.seguridad import EXIGIR_VERIFICACION_CORREO, MAXIMO_INTENTOS_SESION, MINUTOS_BLOQUEO
 from nucleo.usuarios.contrasenas import verificar_contrasena
 from nucleo.usuarios.entidades import CuentaSinVerificar, ErrorCuenta
 from nucleo.usuarios.tiempo import dentro_de, minutos_restantes, ya_paso
@@ -52,7 +52,7 @@ def iniciar_sesion(repositorio, identificador, contrasena):
         Usuario: Datos públicos del usuario que entra.
 
     Raises:
-        CuentaSinVerificar: Si la contraseña es correcta pero falta confirmar el correo.
+        CuentaSinVerificar: Si se exige confirmar el correo y la cuenta aún no lo hizo.
         ErrorCuenta: Si los datos son incorrectos o la cuenta está bloqueada.
     """
     cuenta = repositorio.buscar_por_nombre_o_correo(normalizar(identificador))
@@ -64,6 +64,6 @@ def iniciar_sesion(repositorio, identificador, contrasena):
         raise ErrorCuenta(MENSAJE_CREDENCIALES)
 
     repositorio.reiniciar_fallos(cuenta.id)
-    if not cuenta.verificado:
+    if EXIGIR_VERIFICACION_CORREO and not cuenta.verificado:
         raise CuentaSinVerificar(cuenta.id)
     return cuenta.a_usuario()

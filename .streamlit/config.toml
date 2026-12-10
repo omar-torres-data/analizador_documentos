@@ -1,0 +1,80 @@
+# Tema editorial: títulos en serif, texto amplio, barra lateral oscura y acento verde azulado.
+# La etiqueta de especialidad usa la paleta "violet" (fondo azul petróleo, texto blanco).
+
+[theme]
+showWidgetBorder = true
+showSidebarBorder = false
+baseRadius = "4px"
+buttonRadius = "6px"
+font = "'Lato':https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,400;0,700;1,400&display=swap"
+headingFont = "'Merriweather':https://fonts.googleapis.com/css2?family=Merriweather:wght@700;900&display=swap"
+codeFont = "'JetBrains Mono':https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap"
+codeFontSize = "0.875rem"
+baseFontSize = 17
+baseFontWeight = 400
+headingFontSizes = ["44px", "28px", "22px", "18px", "16px", "14px"]
+headingFontWeights = [700, 700, 700, 700, 700, 700]
+linkUnderline = true
+
+[theme.light]
+primaryColor = "#1B6B57"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F3F4F7"
+codeBackgroundColor = "#F3F4F7"
+textColor = "#333333"
+linkColor = "#1F5F8B"
+borderColor = "#D9DCE3"
+codeTextColor = "#333333"
+grayColor = "#6B6B6B"
+blueColor = "#1F5F8B"
+greenColor = "#1B8A6B"
+redColor = "#D93B3B"
+yellowColor = "#B7860B"
+orangeColor = "#D9661F"
+violetColor = "#1F4E6E"
+violetBackgroundColor = "#1F4E6E"
+violetTextColor = "#FFFFFF"
+
+[theme.dark]
+primaryColor = "#2BAE8A"
+backgroundColor = "#141619"
+secondaryBackgroundColor = "#1E2126"
+codeBackgroundColor = "#1E2126"
+textColor = "#E6E6E6"
+linkColor = "#7DB8E0"
+borderColor = "#2C3038"
+codeTextColor = "#E6E6E6"
+grayColor = "#A0A4AB"
+blueColor = "#7DB8E0"
+greenColor = "#3CC79E"
+redColor = "#F26D6D"
+yellowColor = "#E5B53A"
+orangeColor = "#F0904F"
+violetColor = "#2F6B92"
+violetBackgroundColor = "#2F6B92"
+violetTextColor = "#FFFFFF"
+
+[theme.light.sidebar]
+backgroundColor = "#222222"
+secondaryBackgroundColor = "#2E2E2E"
+codeBackgroundColor = "#2E2E2E"
+codeTextColor = "#F2F2F2"
+textColor = "#F2F2F2"
+borderColor = "#444444"
+primaryColor = "#2BAE8A"
+linkColor = "#8CCBEA"
+grayColor = "#B5B5B5"
+
+[theme.dark.sidebar]
+backgroundColor = "#0E0F11"
+secondaryBackgroundColor = "#1A1C20"
+codeBackgroundColor = "#1A1C20"
+codeTextColor = "#F2F2F2"
+textColor = "#F2F2F2"
+borderColor = "#2C3038"
+primaryColor = "#2BAE8A"
+linkColor = "#8CCBEA"
+grayColor = "#B5B5B5"
+
+[client]
+toolbarMode = "minimal"

@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+*.pyc
+datos/
+modelos/
+.streamlit/secrets.toml
+# Carpetas de la versión anterior (antes de las cuentas de usuario)
+base_vectorial/
+documentos/

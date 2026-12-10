@@ -1,0 +1,288 @@
+# Asistente documental
+
+Aplicación web para trabajar con documentos PDF usando inteligencia artificial: responde
+preguntas sobre un documento citando las páginas, genera resúmenes en varios idiomas y
+construye la matriz bibliográfica de una colección de documentos.
+
+| | |
+|---|---|
+| **Autor** | Omar Alberto Torres |
+| **Programa** | Maestría en Ciencia de Datos |
+| **Fecha** | 10 de diciembre de 2026 |
+| **Tecnología** | Python, Streamlit, LangChain, Chroma |
+
+---
+
+## Contenido
+
+1. [Qué hace la aplicación](#qué-hace-la-aplicación)
+2. [Cómo se accede](#cómo-se-accede)
+3. [Cómo funciona por dentro](#cómo-funciona-por-dentro)
+4. [Ejecución en el equipo local](#ejecución-en-el-equipo-local)
+5. [Despliegue en Streamlit Community Cloud](#despliegue-en-streamlit-community-cloud)
+6. [Configuración](#configuración)
+7. [Estructura del proyecto](#estructura-del-proyecto)
+8. [Seguridad](#seguridad)
+9. [Limitaciones y trabajo futuro](#limitaciones-y-trabajo-futuro)
+
+---
+
+## Qué hace la aplicación
+
+Cada usuario tiene una cuenta propia y su propia biblioteca de documentos. La aplicación
+ofrece tres herramientas, cada una en su pestaña:
+
+### 1. Preguntas
+
+Chat sobre el documento elegido en la biblioteca.
+
+- Un agente decide si la pregunta requiere buscar en el documento. Los saludos o las
+  preguntas ajenas al documento se responden sin buscar.
+- Las respuestas se basan solo en el contenido del documento y citan las páginas.
+- El asistente adapta su enfoque a la especialidad del documento (medicina, derecho
+  civil, algoritmos, matemáticas, literatura o general) y muestra advertencias
+  profesionales cuando corresponde.
+- Recuerda la conversación. **Nueva conversación** empieza de cero.
+- Cada respuesta se puede descargar en PDF.
+
+### 2. Resumen
+
+Resume el documento elegido según lo que pida el usuario:
+
+- **Extensión:** de 1 a 10 páginas.
+- **Idioma:** español, inglés, portugués o francés, sin importar el idioma del original.
+- **Formato:** PDF o Word.
+
+Los documentos largos se resumen primero por bloques y luego se integran.
+
+### 3. Ficha técnica (matriz bibliográfica)
+
+Analiza una colección de documentos y entrega un Excel.
+
+1. El usuario crea una **colección con nombre** y le agrega PDF (hasta 50).
+2. La aplicación extrae la ficha técnica de cada documento. Combina tres fuentes: los
+   metadatos del PDF, la búsqueda de DOI, ISBN/ISSN y enlaces en el texto, y la
+   extracción con un modelo de lenguaje.
+3. Se descarga un Excel con tres hojas:
+
+| Hoja | Contenido |
+|---|---|
+| **Matriz bibliográfica** | Una fila por documento: título, autores, fecha, tipo de documento, idioma, revista o editorial, volumen, DOI (con enlace), ISBN/ISSN, institución, palabras clave, páginas, número de referencias, resumen y observaciones |
+| **Referencias** | Las referencias bibliográficas citadas en cada documento |
+| **Enlaces** | Las direcciones web que aparecen en cada documento |
+
+---
+
+## Cómo se accede
+
+1. Abre la aplicación en el navegador (en la nube o en el equipo local; ver abajo).
+2. En la pestaña **Crear cuenta**, escribe un nombre de usuario, tu correo y una
+   contraseña de al menos 8 caracteres con letras y números.
+3. Confirma tu correo con el código de 6 cifras que recibes.
+4. Inicia sesión con tu usuario o tu correo.
+
+Desde la pantalla de acceso también puedes **recuperar la contraseña**: recibes un código
+por correo y defines una nueva. Desde el menú lateral, en **Cuenta**, puedes cambiar la
+contraseña o cerrar sesión.
+
+Dentro de la aplicación:
+
+| Lugar | Para qué |
+|---|---|
+| Menú lateral → **Biblioteca** | Agregar PDF y elegir el documento con el que se trabaja (el elegido queda resaltado) |
+| Menú lateral → **Ajustes** | Elegir el modelo de lenguaje y el modo de vectorización |
+| Menú lateral → **Cuenta** | Cambiar la contraseña o cerrar sesión |
+| Pestañas **Preguntas**, **Resumen** y **Ficha técnica** | Las tres herramientas |
+
+---
+
+## Cómo funciona por dentro
+
+```
+PDF ──► lectura por página (pypdf) ──► fragmentos de 800 caracteres
+    ──► vectores (embeddings) ──► base vectorial Chroma (similitud coseno)
+
+Pregunta ──► agente (LangChain) ──► ¿hace falta buscar?
+                                     ├─ no ──► responde directamente
+                                     └─ sí ──► busca los 4 fragmentos más parecidos
+                                               ──► responde citando las páginas
+```
+
+- **Modelo de lenguaje:** modelos Claude de Anthropic. Se elige en **Ajustes**; por
+  defecto se usa el más rápido y económico.
+- **Vectorización:** dos modos, seleccionables en **Ajustes**:
+
+| Modo | Modelo | Clave | Costo |
+|---|---|---|---|
+| Local | `intfloat/multilingual-e5-small` (abierto, multilingüe) | No | Gratis |
+| Voyage AI | `voyage-4` | Sí | Con cuota gratuita |
+
+- **Clasificación:** al cargar un PDF se detectan su especialidad, sus temas y un
+  resumen breve. El documento se indexa una sola vez.
+- **Cuentas:** SQLite, con contraseñas cifradas mediante `scrypt`.
+
+---
+
+## Ejecución en el equipo local
+
+Requiere Python 3.11 o superior (desarrollado con Python 3.14).
+
+```powershell
+git clone <url-del-repositorio>
+cd Analizador_Documentos
+python -m venv .venv
+.\.venv\Scripts\activate          # macOS/Linux: source .venv/bin/activate
+pip install -r requirements.txt
+```
+
+### Variables de entorno
+
+La aplicación **lee las claves de las variables de entorno**. Ninguna clave está escrita en
+el código ni se sube al repositorio.
+
+| Variable | Obligatoria | Uso |
+|---|---|---|
+| `ANTHROPIC_API_KEY` | Sí | Modelo de lenguaje |
+| `VOYAGE_API_KEY` | Solo en modo Voyage AI | Vectorización con Voyage AI |
+| `SMTP_USUARIO` | Para enviar correos | Cuenta que envía los códigos |
+| `SMTP_CONTRASENA` | Para enviar correos | Contraseña de aplicación de esa cuenta |
+| `SMTP_SERVIDOR`, `SMTP_PUERTO` | No | Por defecto `smtp.gmail.com` y `465` |
+| `PROVEEDOR_EMBEDDINGS` | No | Modo de vectorización inicial: `local` o `voyage` |
+
+En Windows (luego abre una terminal nueva):
+
+```powershell
+setx ANTHROPIC_API_KEY "<tu-clave>"
+```
+
+En macOS o Linux: `export ANTHROPIC_API_KEY="<tu-clave>"`.
+
+### Ejecutar
+
+```powershell
+streamlit run app.py
+```
+
+Abre `http://localhost:8501`. Si no configuraste el correo (`SMTP_*`), en el equipo local
+el código de verificación se muestra en pantalla para poder probar.
+
+---
+
+## Despliegue en Streamlit Community Cloud
+
+1. Sube el repositorio a GitHub. El archivo `.gitignore` ya excluye el entorno virtual,
+   los datos de los usuarios y los modelos descargados.
+2. En [share.streamlit.io](https://share.streamlit.io), elige **Create app**, selecciona
+   el repositorio, la rama y el archivo principal `app.py`.
+3. En **Advanced settings**, elige la versión de Python y escribe las claves en
+   **Secrets**, en formato TOML:
+
+   ```toml
+   ANTHROPIC_API_KEY = "<tu-clave>"
+   SMTP_USUARIO = "<correo-remitente>"
+   SMTP_CONTRASENA = "<contraseña-de-aplicación>"
+   # Opcional, solo si usas el modo Voyage AI:
+   # VOYAGE_API_KEY = "<tu-clave>"
+   ```
+
+   Streamlit Community Cloud entrega estos valores a la aplicación como **variables de
+   entorno**, igual que en el equipo local. Por eso no hay que cambiar el código.
+
+4. Pulsa **Deploy**. La aplicación queda en una dirección del tipo
+   `https://<nombre-de-la-app>.streamlit.app`.
+
+**Antes de desplegar:**
+
+- **Configura el correo (`SMTP_*`).** En la nube, el código de verificación nunca se
+  muestra en pantalla. Sin servidor de correo no se pueden crear cuentas. Para Gmail se
+  usa una *contraseña de aplicación* de una cuenta dedicada a la aplicación.
+- En `configuracion/correo.py`, deja `MOSTRAR_CODIGO_SIN_CORREO = False`.
+- El modelo local de vectorización se descarga la primera vez (unos 470 MB). Si el
+  servidor se queda sin memoria, usa el modo Voyage AI.
+
+---
+
+## Configuración
+
+Todo lo que se puede ajustar está en la carpeta `configuracion/`, sin tocar el resto del
+código:
+
+| Archivo | Qué se cambia |
+|---|---|
+| `modelos.py` | Modelos de lenguaje disponibles y modos de vectorización (agregar un modelo = una línea) |
+| `parametros.py` | Nombre de la aplicación, tamaño de los fragmentos, fragmentos por búsqueda |
+| `resumen.py` | Idiomas y extensión de los resúmenes |
+| `ficha_tecnica.py` | Columnas del Excel y límite de documentos por colección |
+| `seguridad.py` | Reglas de contraseñas, vigencia de los códigos e intentos de inicio de sesión |
+| `correo.py` | Textos de los correos y modo de prueba sin servidor de correo |
+| `especialidades.py` | Especialidades del asistente y sus advertencias |
+| `rutas.py` | Carpetas de datos |
+| `entorno.py` | Variables de entorno requeridas |
+
+La apariencia (colores y tipografías) está en `.streamlit/config.toml`.
+
+---
+
+## Estructura del proyecto
+
+```
+app.py                  Punto de entrada: pantalla de acceso o aplicación con 3 pestañas
+requirements.txt        Dependencias
+
+configuracion/          Valores ajustables (ver la tabla anterior)
+
+nucleo/                 Lógica de la aplicación, independiente de la interfaz
+  documentos/           Lectura de PDF, fragmentación, clasificación e indexación
+  ia/                   Creación del modelo de lenguaje y de los embeddings
+  preguntas/            Agente, herramienta de búsqueda, instrucciones y conversación
+  resumen/              Generación de resúmenes
+  ficha/                Colección bibliográfica, metadatos, DOI/enlaces y ficha técnica
+  exportacion/          Archivos PDF, Word y Excel
+  usuarios/             Registro, inicio de sesión, recuperación y repositorio de datos
+
+interfaz/               Interfaz en Streamlit
+  acceso/               Iniciar sesión, crear cuenta, confirmar correo, recuperar contraseña
+  barra_lateral/        Biblioteca, selector de documento, ajustes y cuenta
+  pestanas/             Preguntas, Resumen y Ficha técnica
+  componentes/          Logotipo, encabezado y avisos
+
+datos/                  Se crea al usar la app (no se sube a GitHub)
+  usuarios.db           Cuentas de usuario
+  usuarios/<id>/        Biblioteca, índices y colección bibliográfica de cada usuario
+```
+
+Principios de diseño:
+
+- Cada función hace una sola tarea y cada archivo tiene una sola responsabilidad.
+- `nucleo/` no depende de Streamlit, así que puede reutilizarse con otra interfaz.
+- El acceso a los datos de usuarios pasa por una interfaz (`RepositorioUsuarios`). Cambiar
+  de base de datos solo exige una nueva implementación.
+- Los modelos, idiomas, formatos y columnas se registran en un solo lugar, así que
+  agregar uno no obliga a modificar el resto.
+
+---
+
+## Seguridad
+
+- Las claves se leen de variables de entorno (o de *Secrets* en la nube). Nunca están en
+  el código.
+- Las contraseñas se guardan cifradas con `scrypt` y sal aleatoria.
+- Los códigos de verificación y recuperación se guardan cifrados, vencen en 15 minutos y
+  admiten 5 intentos.
+- Tras 5 intentos fallidos de inicio de sesión, la cuenta se bloquea 10 minutos.
+- Los mensajes de error no revelan si un usuario o correo existe.
+- Cada usuario solo ve sus propios documentos y colecciones.
+
+---
+
+## Limitaciones y trabajo futuro
+
+- **Almacenamiento en la nube.** En Streamlit Community Cloud el disco no es permanente:
+  al reiniciar la aplicación se pierden las cuentas, los documentos y las colecciones. El
+  siguiente paso es guardar los datos en una base de datos externa (PostgreSQL).
+- **Base de datos para documentos y colecciones.** Hoy solo las cuentas están en la base
+  de datos. Los documentos y las colecciones bibliográficas se guardan en carpetas.
+- **Sesión.** Al recargar el navegador hay que iniciar sesión de nuevo.
+- **PDF escaneados.** No se procesan los PDF sin texto digital. Hay que aplicarles OCR
+  antes de cargarlos.
+- **Migración.** Está prevista una versión en Django con PostgreSQL.

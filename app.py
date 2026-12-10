@@ -12,6 +12,7 @@ from interfaz.estado import iniciar_estado, sincronizar_conversacion, usuario_ac
 from interfaz.pestanas.ficha_tecnica import dibujar_pestana_ficha_tecnica
 from interfaz.pestanas.preguntas import calcular_firma, dibujar_pestana_preguntas
 from interfaz.pestanas.resumen import dibujar_pestana_resumen
+from interfaz.secretos import cargar_secretos_en_entorno
 
 
 def dibujar_aplicacion(usuario):
@@ -43,6 +44,7 @@ def main():
         page_icon=":material/auto_stories:",
         layout="centered",
     )
+    cargar_secretos_en_entorno()
     faltantes = obtener_variables_faltantes()
     if faltantes:
         mostrar_falta_entorno(faltantes)

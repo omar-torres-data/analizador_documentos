@@ -17,12 +17,14 @@ def mostrar_falta_entorno(faltantes):
     for nombre, descripcion in faltantes:
         lineas.append(f"- `{nombre}`: {descripcion}")
     st.error(
-        "Define estas variables de entorno y vuelve a iniciar la aplicación:\n\n" + "\n".join(lineas),
+        "Define estas claves y vuelve a iniciar la aplicación:\n\n" + "\n".join(lineas),
         title="Faltan claves de acceso",
         icon=":material/key_off:",
     )
-    st.code('setx ANTHROPIC_API_KEY "tu-clave"', language="powershell")
-    st.caption("En macOS o Linux usa `export NOMBRE=valor`. Después abre una terminal nueva.")
+    st.markdown("**En Streamlit Community Cloud:** *Manage app → Settings → Secrets*, sin secciones:")
+    st.code('ANTHROPIC_API_KEY = "<tu-clave>"', language="toml")
+    st.markdown("**En tu equipo (Windows):** luego abre una terminal nueva.")
+    st.code('setx ANTHROPIC_API_KEY "<tu-clave>"', language="powershell")
 
 
 def mostrar_advertencia(asistente):

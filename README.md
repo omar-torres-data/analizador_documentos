@@ -185,8 +185,9 @@ el código de verificación se muestra en pantalla para poder probar.
    # VOYAGE_API_KEY = "<tu-clave>"
    ```
 
-   Streamlit Community Cloud entrega estos valores a la aplicación como **variables de
-   entorno**, igual que en el equipo local. Por eso no hay que cambiar el código.
+   Escribe cada clave en el nivel superior, sin secciones como `[general]`. Al arrancar,
+   la aplicación copia estos valores a **variables de entorno**, así que funciona igual
+   que en el equipo local, sin cambiar el código.
 
 4. Pulsa **Deploy**. La aplicación queda en una dirección del tipo
    `https://<nombre-de-la-app>.streamlit.app`.

@@ -3,8 +3,9 @@
 # ── Nombre de usuario ──
 LONGITUD_MINIMA_USUARIO = 3
 LONGITUD_MAXIMA_USUARIO = 30
-# Letras, números, punto, guion y guion bajo.
-PATRON_USUARIO = r"^[a-zA-Z0-9._-]+$"
+# Letras (con tildes), números, espacios, punto, guion y guion bajo.
+# Permite usar el nombre completo, por ejemplo "Omar Alberto Torres".
+PATRON_USUARIO = r"^[\w .-]+$"
 
 # ── Contraseña ──
 LONGITUD_MINIMA_CONTRASENA = 6

@@ -15,7 +15,9 @@ PATRON_CORREO = r"^[^@\s]+@[^@\s]+\.[^@\s]+$"
 
 
 def normalizar(texto):
-    """Quita espacios y pasa a minúsculas (usuarios y correos no distinguen mayúsculas).
+    """Deja un solo espacio entre palabras y pasa a minúsculas.
+
+    Así "Omar  Alberto Torres " y "omar alberto torres" son el mismo usuario.
 
     Args:
         texto: Texto escrito por el usuario.
@@ -23,7 +25,7 @@ def normalizar(texto):
     Returns:
         str: Texto normalizado.
     """
-    return texto.strip().lower()
+    return " ".join(texto.split()).lower()
 
 
 def validar_nombre_usuario(nombre_usuario):
@@ -41,7 +43,7 @@ def validar_nombre_usuario(nombre_usuario):
             f"{LONGITUD_MAXIMA_USUARIO} caracteres."
         )
     if not re.match(PATRON_USUARIO, nombre_usuario):
-        raise ErrorCuenta("El usuario solo admite letras, números, punto, guion y guion bajo.")
+        raise ErrorCuenta("El usuario solo admite letras, números, espacios, punto, guion y guion bajo.")
 
 
 def validar_correo(correo):

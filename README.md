@@ -29,12 +29,22 @@ construye la matriz bibliográfica de una colección de documentos.
 
 ## Qué hace la aplicación
 
-Cada usuario tiene una cuenta propia y su propia biblioteca de documentos. La aplicación
-ofrece tres herramientas, cada una en su pestaña:
+Cada usuario tiene una cuenta propia. La aplicación ofrece tres herramientas, cada una
+en su pestaña y **cada una con sus propios documentos**:
+
+| Herramienta | Dónde se suben los PDF | Carpeta |
+|---|---|---|
+| Preguntas | Menú lateral → **Biblioteca** | `datos/usuarios/<id>/preguntas/` (se indexan) |
+| Resumen | Dentro de la pestaña **Resumen** | `datos/usuarios/<id>/resumen/` (no se indexan) |
+| Ficha técnica | Dentro de la pestaña **Ficha técnica** | `datos/usuarios/<id>/coleccion_bibliografica/` |
+
+Un documento subido para una herramienta no aparece en las otras. Nada se borra sin que
+el usuario lo pida.
 
 ### 1. Preguntas
 
-Chat sobre el documento elegido en la biblioteca.
+Chat sobre el documento elegido en la biblioteca del menú lateral. Al elegirlo, el
+asistente adopta el rol que corresponde a su especialidad.
 
 - Un agente decide si la pregunta requiere buscar en el documento. Los saludos o las
   preguntas ajenas al documento se responden sin buscar.
@@ -47,7 +57,8 @@ Chat sobre el documento elegido en la biblioteca.
 
 ### 2. Resumen
 
-Resume el documento elegido según lo que pida el usuario:
+Resume un PDF subido en la propia pestaña. Si se sube otro con el mismo nombre, se
+actualiza; cada documento se puede eliminar. El resumen se hace según lo que pida el usuario:
 
 - **Extensión:** de 1 a 10 páginas.
 - **Idioma:** español, inglés, portugués o francés, sin importar el idioma del original.
@@ -88,7 +99,7 @@ Dentro de la aplicación:
 
 | Lugar | Para qué |
 |---|---|
-| Menú lateral → **Biblioteca** | Agregar PDF y elegir el documento con el que se trabaja (el elegido queda resaltado). Si subes una versión nueva con el mismo nombre, puedes **reemplazar** la anterior; con **Eliminar documento** se borran el PDF y sus índices. Nada se borra sin que el usuario lo pida |
+| Menú lateral → **Biblioteca** | Documentos de la pestaña Preguntas: agregar PDF y elegir el documento con el que se conversa (el elegido queda resaltado). Si subes una versión nueva con el mismo nombre, puedes **reemplazar** la anterior; con **Eliminar documento** se borran el PDF y sus índices. Nada se borra sin que el usuario lo pida |
 | Menú lateral → **Ajustes** | Elegir el modelo de lenguaje y el modo de vectorización |
 | Menú lateral → **Cuenta** | Cambiar la contraseña o cerrar sesión |
 | Pestañas **Preguntas**, **Resumen** y **Ficha técnica** | Las tres herramientas |
@@ -250,7 +261,7 @@ interfaz/               Interfaz en Streamlit
 
 datos/                  Se crea al usar la app (no se sube a GitHub)
   usuarios.db           Cuentas de usuario
-  usuarios/<id>/        Biblioteca, índices y colección bibliográfica de cada usuario
+  usuarios/<id>/        preguntas/, base_vectorial/, resumen/ y coleccion_bibliografica/
 ```
 
 Principios de diseño:

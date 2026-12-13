@@ -10,6 +10,7 @@ from configuracion.modelos import MODELO_POR_DEFECTO, elegir_proveedor_embedding
 # Claves de los widgets cuyo valor se lee o se modifica desde el código.
 CLAVE_MODELO = "selector_modelo"
 CLAVE_DOCUMENTO = "selector_documento"
+CLAVE_DOCUMENTO_RESUMEN = "selector_documento_resumen"
 CLAVE_VECTORIZACION = "selector_vectorizacion"
 
 
@@ -47,12 +48,14 @@ def iniciar_estado():
         "reemplazos_pendientes": [],
         # Resumen
         "resumen_generado": None,
+        "version_cargador_resumen": 0,
         # Ficha técnica
         "fichas": [],
         "version_cargador_coleccion": 0,
         # Widgets
         CLAVE_MODELO: MODELO_POR_DEFECTO,
         CLAVE_DOCUMENTO: None,
+        CLAVE_DOCUMENTO_RESUMEN: None,
         CLAVE_VECTORIZACION: proveedor_inicial(),
     }
     for clave, valor in valores_iniciales.items():

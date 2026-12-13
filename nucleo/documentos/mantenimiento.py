@@ -10,6 +10,19 @@ from nucleo.documentos.almacen import eliminar_coleccion, nombre_coleccion_docum
 from nucleo.documentos.indexador import calcular_huella
 
 
+def trasladar_carpeta_antigua(carpeta_antigua, carpeta_nueva):
+    """Mueve la biblioteca de su carpeta anterior a la nueva, sin borrar nada.
+
+    Solo actúa si la carpeta antigua existe y la nueva todavía no.
+
+    Args:
+        carpeta_antigua: Carpeta usada por versiones anteriores.
+        carpeta_nueva: Carpeta actual.
+    """
+    if carpeta_antigua.exists() and not carpeta_nueva.exists():
+        carpeta_antigua.rename(carpeta_nueva)
+
+
 def buscar_version_anterior(nombre_archivo, contenido, carpeta):
     """Busca en la biblioteca un PDF con el mismo nombre y contenido distinto.
 

@@ -1,4 +1,4 @@
-"""Pestaña Resumen: resume el documento elegido en el idioma, extensión y formato pedidos."""
+"""Pestaña Resumen: sus propios PDF, que se resumen en el idioma, extensión y formato pedidos."""
 
 from datetime import date
 
@@ -12,9 +12,16 @@ from configuracion.resumen import (
     PAGINAS_MINIMAS,
     PAGINAS_POR_DEFECTO,
 )
-from configuracion.rutas import obtener_carpeta_documentos
+from configuracion.rutas import obtener_carpeta_resumen
+from interfaz.estado import CLAVE_DOCUMENTO_RESUMEN
 from interfaz.formato import formatear_fecha, nombre_corto_modelo
 from nucleo.exportacion.formatos import FORMATOS_DOCUMENTO, exportar_documento
+from nucleo.resumen.archivos import (
+    contar_paginas_resumen,
+    eliminar_pdf_resumen,
+    guardar_pdf_resumen,
+    listar_pdf_resumen,
+)
 from nucleo.resumen.generador import resumir_documento
 
 
@@ -71,15 +78,16 @@ def dibujar_opciones():
     return {"paginas": int(paginas), "idioma": idioma, "formato": formato or "pdf"}
 
 
-def generar_resumen(contexto, opciones):
+def generar_resumen(contexto, carpeta, nombre_archivo, opciones):
     """Genera el resumen y su archivo, y los guarda en la sesión.
 
     Args:
-        contexto: Configuración devuelta por el menú lateral.
+        contexto: Configuración devuelta por el menú lateral (se usa el modelo).
+        carpeta: Carpeta de resumen del usuario.
+        nombre_archivo: PDF que se resume.
         opciones: Páginas, idioma y formato elegidos.
     """
-    documento = contexto["documento"]
-    ruta = obtener_carpeta_documentos(contexto["id_usuario"]) / documento["fuente"]
+    ruta = carpeta / nombre_archivo
     idioma = IDIOMAS_RESUMEN[opciones["idioma"]]
     barra = st.progress(0, text="Leyendo y resumiendo el documento…")
 
@@ -94,13 +102,13 @@ def generar_resumen(contexto, opciones):
         st.error(f"No se pudo generar el resumen: {error.message}", icon=":material/error:")
         return
     barra.empty()
-    titulo = f"Resumen de {documento['fuente']}"
+    titulo = f"Resumen de {nombre_archivo}"
     datos = (
         f"{formatear_fecha(date.today())} · {idioma} · {opciones['paginas']} página(s) · "
         f"{nombre_corto_modelo(contexto['modelo'])}"
     )
     st.session_state["resumen_generado"] = {
-        "coleccion": documento["coleccion"],
+        "fuente": nombre_archivo,
         "titulo": titulo,
         "datos": datos,
         "contenido": contenido,
@@ -133,20 +141,128 @@ def mostrar_resumen(resumen):
         st.markdown(resumen["contenido"])
 
 
-def dibujar_pestana_resumen(contexto):
-    """Dibuja la pestaña Resumen.
+def descartar_resumen_de(nombre_archivo):
+    """Olvida el resumen generado si corresponde a un PDF que cambió o se eliminó.
 
     Args:
-        contexto: Configuración devuelta por el menú lateral.
+        nombre_archivo: PDF que cambió.
     """
-    documento = contexto["documento"]
-    if not documento:
-        st.info("Elige en el menú lateral el documento que quieres resumir.", icon=":material/folder_open:")
+    resumen = st.session_state["resumen_generado"]
+    if resumen and resumen["fuente"] == nombre_archivo:
+        st.session_state["resumen_generado"] = None
+
+
+def procesar_cargas_resumen(archivos, carpeta):
+    """Guarda los PDF nuevos de la carpeta de resumen.
+
+    Args:
+        archivos: Lista de UploadedFile.
+        carpeta: Carpeta de resumen del usuario.
+
+    Returns:
+        bool: True si se guardó al menos un archivo nuevo.
+    """
+    hubo_nuevos = False
+    for archivo in archivos or []:
+        if archivo.file_id in st.session_state["archivos_procesados"]:
+            continue
+        st.session_state["archivos_procesados"].add(archivo.file_id)
+        hubo_nuevos = True
+        nombre, reemplazo = guardar_pdf_resumen(carpeta, archivo.name, archivo.getvalue())
+        descartar_resumen_de(nombre)
+        st.session_state[CLAVE_DOCUMENTO_RESUMEN] = nombre
+        if reemplazo:
+            st.toast(f"{nombre} se actualizó con la nueva versión", icon=":material/update:")
+        else:
+            st.toast(f"{nombre} listo para resumir", icon=":material/check_circle:")
+    return hubo_nuevos
+
+
+def dibujar_carga_resumen(carpeta):
+    """Dibuja el desplegable para agregar PDF a la carpeta de resumen.
+
+    Args:
+        carpeta: Carpeta de resumen del usuario.
+    """
+    with st.expander("Agregar PDF para resumir", icon=":material/upload_file:"):
+        archivos = st.file_uploader(
+            "Selecciona uno o varios PDF",
+            type=["pdf"],
+            accept_multiple_files=True,
+            key=f"cargador_resumen_{st.session_state['version_cargador_resumen']}",
+            help="Estos PDF son solo para resumir. Si subes otro con el mismo nombre, se actualiza.",
+        )
+        if procesar_cargas_resumen(archivos, carpeta):
+            st.session_state["version_cargador_resumen"] = st.session_state["version_cargador_resumen"] + 1
+            st.rerun()
+
+
+def eliminar_documento_resumen(carpeta, nombre_archivo):
+    """Elimina el PDF elegido (callback del botón de confirmación).
+
+    Args:
+        carpeta: Carpeta de resumen del usuario.
+        nombre_archivo: PDF que se elimina.
+    """
+    eliminar_pdf_resumen(carpeta, nombre_archivo)
+    descartar_resumen_de(nombre_archivo)
+    st.session_state[CLAVE_DOCUMENTO_RESUMEN] = None
+    st.toast(f"{nombre_archivo} se eliminó", icon=":material/delete:")
+
+
+def dibujar_selector_resumen(carpeta):
+    """Dibuja la lista de PDF para resumir y la opción de eliminar el elegido.
+
+    Args:
+        carpeta: Carpeta de resumen del usuario.
+
+    Returns:
+        str | None: Nombre del PDF elegido.
+    """
+    nombres = listar_pdf_resumen(carpeta)
+    if st.session_state[CLAVE_DOCUMENTO_RESUMEN] not in nombres:
+        st.session_state[CLAVE_DOCUMENTO_RESUMEN] = None
+    if not nombres:
+        st.info("Agrega el PDF que quieres resumir.", icon=":material/upload_file:")
+        return None
+    elegido = st.pills(
+        "Documento para resumir",
+        nombres,
+        selection_mode="single",
+        key=CLAVE_DOCUMENTO_RESUMEN,
+    )
+    if not elegido:
+        st.caption(":material/radio_button_unchecked: Elige el documento que quieres resumir.")
+        return None
+    with st.container(horizontal=True, gap="small", vertical_alignment="center"):
+        st.caption(f":material/description: {elegido} · {contar_paginas_resumen(carpeta, elegido)} páginas")
+        with st.popover("Eliminar", icon=":material/delete:", key="popover_eliminar_resumen"):
+            st.caption(f"Se borrará **{elegido}** de tus documentos para resumir.")
+            st.button(
+                "Sí, eliminar",
+                icon=":material/delete_forever:",
+                on_click=eliminar_documento_resumen,
+                args=(carpeta, elegido),
+                key="confirmar_eliminar_resumen",
+            )
+    return elegido
+
+
+def dibujar_pestana_resumen(contexto):
+    """Dibuja la pestaña Resumen, con sus propios documentos.
+
+    Args:
+        contexto: Configuración devuelta por el menú lateral (se usa el modelo).
+    """
+    carpeta = obtener_carpeta_resumen(contexto["id_usuario"])
+    st.caption("Sube aquí los PDF que quieres resumir. Son independientes de la biblioteca de preguntas.")
+    dibujar_carga_resumen(carpeta)
+    nombre_archivo = dibujar_selector_resumen(carpeta)
+    if not nombre_archivo:
         return
-    st.caption(f":material/description: {documento['fuente']} · {documento['paginas']} páginas")
     opciones = dibujar_opciones()
     if opciones:
-        generar_resumen(contexto, opciones)
+        generar_resumen(contexto, carpeta, nombre_archivo, opciones)
     resumen = st.session_state["resumen_generado"]
-    if resumen and resumen["coleccion"] == documento["coleccion"]:
+    if resumen and resumen["fuente"] == nombre_archivo:
         mostrar_resumen(resumen)

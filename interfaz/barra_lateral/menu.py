@@ -20,7 +20,9 @@ from interfaz.barra_lateral.cuenta import dibujar_cuenta
 from interfaz.barra_lateral.selector_documento import dibujar_selector_documento
 from interfaz.componentes.logotipo import dibujar_logotipo
 from interfaz.estado import mostrar_notificaciones, nueva_conversacion
+from configuracion.rutas import obtener_carpeta_documentos_antigua, obtener_carpeta_preguntas
 from interfaz.formato import formatear_proveedor, nombre_corto_modelo
+from nucleo.documentos.mantenimiento import trasladar_carpeta_antigua
 
 
 def etiqueta_seccion(texto):
@@ -45,7 +47,7 @@ def dibujar_boton_nueva_conversacion():
 
 
 def dibujar_biblioteca(id_usuario):
-    """Dibuja la sección Biblioteca: carga, reemplazo y eliminación de PDF y documento elegido.
+    """Dibuja la biblioteca de preguntas: carga, reemplazo, eliminación y documento elegido.
 
     Args:
         id_usuario: Dueño de la biblioteca.
@@ -54,6 +56,8 @@ def dibujar_biblioteca(id_usuario):
         dict | None: Perfil del documento elegido.
     """
     mostrar_notificaciones()
+    # Las versiones anteriores guardaban la biblioteca en documentos/.
+    trasladar_carpeta_antigua(obtener_carpeta_documentos_antigua(id_usuario), obtener_carpeta_preguntas(id_usuario))
     dibujar_carga(id_usuario)
     dibujar_reemplazos_pendientes(id_usuario)
     mostrar_avisos()

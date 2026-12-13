@@ -1,8 +1,9 @@
 """Carpetas y archivos del proyecto.
 
 Los datos de cada usuario viven en datos/usuarios/<id>/:
-    documentos/                  Biblioteca: PDF para preguntas y resúmenes (solo el usuario los borra)
-    base_vectorial/<modelo>/     Índices de Chroma (uno por modelo de embeddings)
+    preguntas/                   Biblioteca de la pestaña Preguntas (PDF indexados; solo el usuario los borra)
+    base_vectorial/<modelo>/     Índices de Chroma de la biblioteca de preguntas (uno por modelo)
+    resumen/                     PDF de la pestaña Resumen (no se indexan; solo el usuario los borra)
     coleccion_bibliografica/     PDF de la matriz bibliográfica y su Excel
 """
 
@@ -30,8 +31,22 @@ def obtener_carpeta_usuario(id_usuario):
     return CARPETA_USUARIOS / str(id_usuario)
 
 
-def obtener_carpeta_documentos(id_usuario):
-    """Carpeta donde se guardan los PDF de un usuario.
+def obtener_carpeta_preguntas(id_usuario):
+    """Carpeta de la biblioteca de preguntas: PDF que se indexan para el chat.
+
+    Args:
+        id_usuario: Identificador numérico del usuario.
+
+    Returns:
+        Path: datos/usuarios/<id>/preguntas.
+    """
+    return obtener_carpeta_usuario(id_usuario) / "preguntas"
+
+
+def obtener_carpeta_documentos_antigua(id_usuario):
+    """Carpeta que usaban las versiones anteriores para la biblioteca.
+
+    Solo se usa para trasladar su contenido a la carpeta de preguntas.
 
     Args:
         id_usuario: Identificador numérico del usuario.
@@ -40,6 +55,18 @@ def obtener_carpeta_documentos(id_usuario):
         Path: datos/usuarios/<id>/documentos.
     """
     return obtener_carpeta_usuario(id_usuario) / "documentos"
+
+
+def obtener_carpeta_resumen(id_usuario):
+    """Carpeta de los PDF que el usuario sube para resumir.
+
+    Args:
+        id_usuario: Identificador numérico del usuario.
+
+    Returns:
+        Path: datos/usuarios/<id>/resumen.
+    """
+    return obtener_carpeta_usuario(id_usuario) / "resumen"
 
 
 def obtener_carpeta_base_vectorial(id_usuario, proveedor):

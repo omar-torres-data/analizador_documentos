@@ -7,7 +7,7 @@ import streamlit as st
 import voyageai.error
 
 from configuracion.modelos import MODELO_CLASIFICADOR, OPCIONES_EMBEDDINGS, obtener_modelo_embeddings
-from configuracion.rutas import obtener_carpeta_documentos
+from configuracion.rutas import obtener_carpeta_preguntas
 from interfaz.barra_lateral.ajustes import proveedor_actual
 from interfaz.estado import CLAVE_DOCUMENTO, limpiar_avisos, notificar, registrar_aviso
 from interfaz.recursos import obtener_cliente_chroma, obtener_embeddings, obtener_modelo, invalidar_bm25
@@ -64,7 +64,7 @@ def indexar_archivo(nombre_archivo, contenido, id_usuario):
         obtener_cliente_chroma(id_usuario, proveedor),
         obtener_embeddings(proveedor),
         obtener_modelo(MODELO_CLASIFICADOR),
-        obtener_carpeta_documentos(id_usuario),
+        obtener_carpeta_preguntas(id_usuario),
         obtener_modelo_embeddings(proveedor),
     )
 
@@ -138,7 +138,7 @@ def procesar_cargas(archivos, id_usuario):
     Returns:
         bool: True si se procesó al menos un archivo nuevo.
     """
-    carpeta = obtener_carpeta_documentos(id_usuario)
+    carpeta = obtener_carpeta_preguntas(id_usuario)
     hubo_nuevos = False
     for archivo in archivos or []:
         if archivo.file_id in st.session_state["archivos_procesados"]:
@@ -203,7 +203,7 @@ def reemplazar_documento(pendiente, id_usuario):
     anterior = pendiente["anterior"]
     eliminar_documento(
         obtener_clientes_chroma(id_usuario),
-        obtener_carpeta_documentos(id_usuario),
+        obtener_carpeta_preguntas(id_usuario),
         anterior["fuente"],
         anterior["coleccion"],
     )
@@ -256,7 +256,7 @@ def eliminar_de_biblioteca(id_usuario, documento):
     """
     eliminar_documento(
         obtener_clientes_chroma(id_usuario),
-        obtener_carpeta_documentos(id_usuario),
+        obtener_carpeta_preguntas(id_usuario),
         documento["fuente"],
         documento["coleccion"],
     )

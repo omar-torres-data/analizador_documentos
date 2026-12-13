@@ -38,10 +38,9 @@ def mostrar_detalle(documento):
         documento: Perfil del documento.
     """
     especialidad = obtener_especialidad(documento["especialidad"])
-    # Dentro del desplegable, st.caption toma un gris que no se lee sobre el fondo oscuro.
-    st.markdown(
-        f":small[{documento['resumen']}]  \n"
-        f":small[{documento['paginas']} páginas · especialidad: {especialidad['nombre']}]"
+    st.caption(
+        f"{documento['resumen']}  \n"
+        f"{documento['paginas']} páginas · especialidad: {especialidad['nombre']}"
     )
 
 
@@ -67,10 +66,11 @@ def dibujar_selector_documento(documentos):
         """Muestra el nombre del archivo en lugar del nombre de la colección."""
         return por_coleccion[nombre_coleccion]["fuente"]
 
+    # El texto va fuera del desplegable: dentro, el texto pequeño no se lee sobre el fondo oscuro.
+    st.caption(f"Tu biblioteca · {len(documentos)} documentos")
     elegida = st.session_state[CLAVE_DOCUMENTO]
     etiqueta = formatear_documento(elegida) if elegida else "Elegir documento"
     with st.popover(etiqueta, icon=":material/folder_open:", width="stretch", key="popover_documento"):
-        st.markdown(f":small[Tu biblioteca · {len(documentos)} documentos. Pulsa el que quieres consultar.]")
         elegida = st.pills(
             "Documento",
             list(por_coleccion),
@@ -79,12 +79,10 @@ def dibujar_selector_documento(documentos):
             key=CLAVE_DOCUMENTO,
             label_visibility="collapsed",
         )
-        if elegida:
-            st.divider()
-            mostrar_detalle(por_coleccion[elegida])
 
     if not elegida:
         st.caption(":material/radio_button_unchecked: Ningún documento elegido.")
         return None
     st.badge("Documento activo", icon=":material/check_circle:", color="green")
+    mostrar_detalle(por_coleccion[elegida])
     return por_coleccion[elegida]

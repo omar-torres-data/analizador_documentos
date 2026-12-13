@@ -36,7 +36,7 @@ def dibujar_cuenta(usuario):
         usuario: Usuario que inició sesión.
     """
     with st.popover(usuario["nombre_usuario"], icon=":material/account_circle:", width="stretch", key="popover_cuenta"):
-        st.markdown(f":small[:material/mail: {usuario['correo']}]")
+        st.caption(f":material/mail: {usuario['correo']}")
         st.markdown("**Cambiar contraseña**")
         dibujar_cambio_contrasena(usuario)
         st.divider()

@@ -273,12 +273,9 @@ def dibujar_eliminacion(id_usuario, documento):
         documento: Perfil del documento elegido.
     """
     with st.popover("Eliminar documento", icon=":material/delete:", key="popover_eliminar_documento"):
-        st.markdown(
-            f":small[Se borrarán **{documento['fuente']}** y sus índices de búsqueda. "
-            "Esta acción no se puede deshacer.]"
-        )
         st.button(
-            "Sí, eliminar",
+            f"Sí, eliminar {documento['fuente']}",
+            help="Se borran el PDF y sus índices de búsqueda. No se puede deshacer.",
             icon=":material/delete_forever:",
             on_click=eliminar_de_biblioteca,
             args=(id_usuario, documento),

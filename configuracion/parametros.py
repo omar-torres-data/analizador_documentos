@@ -12,6 +12,9 @@ SOLAPAMIENTO = 100
 # ── Búsqueda ──
 # Fragmentos que recibe el modelo en cada búsqueda.
 K_FRAGMENTOS = 4
+# Búsqueda híbrida: peso de cada lista en la fusión por rango recíproco (RRF).
+PESO_BM25 = 0.5
+PESO_SEMANTICO = 0.5
 
 # ── Clasificación de documentos ──
 PAGINAS_PARA_CLASIFICAR = 3

@@ -12,12 +12,14 @@ from interfaz.componentes.avisos import mostrar_advertencia, mostrar_estado_vaci
 from interfaz.estado import agregar_mensaje
 from interfaz.formato import nombre_corto_modelo
 from interfaz.recursos import (
+    obtener_bm25,
     obtener_checkpointer,
     obtener_cliente_chroma,
     obtener_embeddings,
     obtener_modelo,
 )
 from nucleo.documentos.almacen import abrir_base
+from nucleo.preguntas.recuperador_hibrido import crear_recuperador_hibrido
 from nucleo.exportacion.pdf_respuesta import generar_pdf_respuesta
 from nucleo.preguntas.conversacion import enviar_mensaje
 from nucleo.preguntas.fabrica import crear_agente
@@ -65,19 +67,23 @@ def obtener_agente(contexto):
     if st.session_state["agente"] is not None and st.session_state["firma_agente"] == firma:
         return st.session_state["agente"]
 
+    id_usuario = contexto["id_usuario"]
     proveedor = contexto["proveedor"]
-    cliente = obtener_cliente_chroma(contexto["id_usuario"], proveedor)
+    cliente = obtener_cliente_chroma(id_usuario, proveedor)
     embeddings = obtener_embeddings(proveedor)
-    bases = []
+    umbral = obtener_umbral(proveedor)
+    recuperadores = []
     for documento in contexto["documentos"]:
-        bases.append(abrir_base(cliente, documento["coleccion"], embeddings))
+        coleccion = documento["coleccion"]
+        base = abrir_base(cliente, coleccion, embeddings)
+        bm25 = obtener_bm25(id_usuario, proveedor, coleccion)
+        recuperadores.append(crear_recuperador_hibrido(base, bm25, umbral))
     agente = crear_agente(
         obtener_modelo(contexto["modelo"]),
-        bases,
+        recuperadores,
         contexto["asistente"],
         contexto["documentos"],
         obtener_checkpointer(),
-        obtener_umbral(proveedor),
     )
     st.session_state["agente"] = agente
     st.session_state["firma_agente"] = firma

@@ -6,6 +6,7 @@ from langgraph.checkpoint.memory import InMemorySaver
 from configuracion.rutas import ARCHIVO_BASE_DATOS, obtener_carpeta_base_vectorial
 from nucleo.documentos.almacen import crear_cliente
 from nucleo.ia.modelos import crear_embeddings, crear_modelo
+from nucleo.preguntas.recuperador_hibrido import crear_bm25, leer_fragmentos
 from nucleo.usuarios.repositorio_sqlite import RepositorioSqlite
 
 
@@ -34,6 +35,32 @@ def obtener_cliente_chroma(id_usuario, proveedor):
         chromadb.ClientAPI: Cliente sobre la base vectorial del usuario.
     """
     return crear_cliente(obtener_carpeta_base_vectorial(id_usuario, proveedor))
+
+
+@st.cache_resource(show_spinner="Preparando la búsqueda por palabras…", max_entries=64)
+def obtener_bm25(id_usuario, proveedor, nombre_coleccion):
+    """Crea una sola vez el índice BM25 de cada documento, con los fragmentos de su colección.
+
+    Args:
+        id_usuario: Dueño de la biblioteca.
+        proveedor: "local" o "voyage" (cada modo tiene su propia base).
+        nombre_coleccion: Colección del documento.
+
+    Returns:
+        BM25Retriever: Índice por palabras del documento.
+    """
+    return crear_bm25(leer_fragmentos(obtener_cliente_chroma(id_usuario, proveedor), nombre_coleccion))
+
+
+def invalidar_bm25(id_usuario, proveedor, nombre_coleccion):
+    """Borra de la caché el índice BM25 de un documento que se indexó, reemplazó o eliminó.
+
+    Args:
+        id_usuario: Dueño de la biblioteca.
+        proveedor: "local" o "voyage".
+        nombre_coleccion: Colección del documento.
+    """
+    obtener_bm25.clear(id_usuario, proveedor, nombre_coleccion)
 
 
 @st.cache_resource(show_spinner=False)

@@ -10,9 +10,9 @@ from configuracion.modelos import MODELO_CLASIFICADOR, OPCIONES_EMBEDDINGS, obte
 from configuracion.rutas import obtener_carpeta_documentos
 from interfaz.barra_lateral.ajustes import proveedor_actual
 from interfaz.estado import CLAVE_DOCUMENTO, limpiar_avisos, notificar, registrar_aviso
-from interfaz.recursos import obtener_cliente_chroma, obtener_embeddings, obtener_modelo
+from interfaz.recursos import obtener_cliente_chroma, obtener_embeddings, obtener_modelo, invalidar_bm25
 from nucleo.documentos.almacen import listar_documentos
-from nucleo.documentos.indexador import ESTADO_ESCANEADO, ESTADO_EXISTENTE, indexar_documento
+from nucleo.documentos.indexador import ESTADO_ESCANEADO, ESTADO_EXISTENTE, ESTADO_INDEXADO, indexar_documento
 from nucleo.documentos.mantenimiento import buscar_version_anterior, eliminar_documento
 
 
@@ -29,6 +29,21 @@ def obtener_clientes_chroma(id_usuario):
     for proveedor in OPCIONES_EMBEDDINGS:
         clientes.append(obtener_cliente_chroma(id_usuario, proveedor))
     return clientes
+
+
+def actualizar_indices(id_usuario, nombre_coleccion):
+    """Descarta los índices en memoria de un documento que cambió.
+
+    Así ninguna búsqueda usa fragmentos de una versión anterior: el índice BM25
+    se vuelve a crear y el agente se arma de nuevo en la siguiente pregunta.
+
+    Args:
+        id_usuario: Dueño de la biblioteca.
+        nombre_coleccion: Colección del documento indexado, reemplazado o eliminado.
+    """
+    for proveedor in OPCIONES_EMBEDDINGS:
+        invalidar_bm25(id_usuario, proveedor, nombre_coleccion)
+    st.session_state["agente"] = None
 
 
 def indexar_archivo(nombre_archivo, contenido, id_usuario):
@@ -104,6 +119,8 @@ def procesar_archivo(nombre_archivo, contenido, id_usuario):
             estado.update(label=f"Error con {nombre_archivo}", state="error")
             registrar_aviso(f"No se pudo vectorizar {nombre_archivo}: {error}")
             return
+        if resultado["estado"] == ESTADO_INDEXADO:
+            actualizar_indices(id_usuario, resultado["coleccion"])
         informar_resultado(resultado, estado)
 
 
@@ -190,6 +207,7 @@ def reemplazar_documento(pendiente, id_usuario):
         anterior["fuente"],
         anterior["coleccion"],
     )
+    actualizar_indices(id_usuario, anterior["coleccion"])
     procesar_archivo(pendiente["nombre"], pendiente["contenido"], id_usuario)
 
 
@@ -242,6 +260,7 @@ def eliminar_de_biblioteca(id_usuario, documento):
         documento["fuente"],
         documento["coleccion"],
     )
+    actualizar_indices(id_usuario, documento["coleccion"])
     st.session_state[CLAVE_DOCUMENTO] = None
     notificar(f"{documento['fuente']} se eliminó de tu biblioteca")
 

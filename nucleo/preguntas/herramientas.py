@@ -2,7 +2,7 @@
 
 from langchain_core.tools import tool
 
-from configuracion.parametros import K_FRAGMENTOS
+from nucleo.preguntas.recuperador_hibrido import recuperar
 
 SIN_RESULTADOS = (
     "SIN_RESULTADOS_RELEVANTES: ningún fragmento de los documentos se relaciona "
@@ -27,18 +27,6 @@ def armar_contexto(fragmentos):
     return "\n\n".join(partes)
 
 
-def obtener_puntaje(par):
-    """Devuelve el puntaje de un par (fragmento, puntaje), para ordenar.
-
-    Args:
-        par: Tupla (Document, similitud).
-
-    Returns:
-        float: Similitud del fragmento.
-    """
-    return par[1]
-
-
 def describir_documentos(documentos):
     """Resume los documentos disponibles para la descripción de la herramienta.
 
@@ -54,18 +42,16 @@ def describir_documentos(documentos):
     return "\n".join(lineas)
 
 
-def crear_herramienta(bases, documentos, umbral):
-    """Crea la herramienta buscar_documentos conectada a las bases elegidas.
+def crear_herramienta(recuperadores, documentos):
+    """Crea la herramienta buscar_documentos conectada a la búsqueda híbrida.
 
-    La herramienta busca los K_FRAGMENTOS fragmentos más similares en cada base,
-    descarta los que no superan el umbral y se queda con los
-    K_FRAGMENTOS mejores en total. Devuelve el texto para el modelo y, como
-    artefacto, la lista de páginas consultadas para la interfaz.
+    La herramienta combina la búsqueda semántica y BM25 de cada documento elegido
+    y se queda con los K_FRAGMENTOS mejores. Devuelve el texto para el modelo y,
+    como artefacto, la lista de páginas consultadas para la interfaz.
 
     Args:
-        bases: Lista de bases vectoriales (Chroma), una por documento elegido.
+        recuperadores: Un recuperador híbrido por documento elegido.
         documentos: Perfiles de los documentos elegidos (fuente y temas).
-        umbral: Similitud mínima del modo de vectorización en uso.
 
     Returns:
         BaseTool: Herramienta lista para el agente.
@@ -82,21 +68,12 @@ def crear_herramienta(bases, documentos, umbral):
     @tool(description=descripcion, response_format="content_and_artifact")
     def buscar_documentos(consulta: str):
         """Busca fragmentos relevantes en los documentos elegidos."""
-        candidatos = []
-        for base in bases:
-            resultados = base.similarity_search_with_relevance_scores(consulta, k=K_FRAGMENTOS)
-            for fragmento, puntaje in resultados:
-                if puntaje >= umbral:
-                    candidatos.append((fragmento, puntaje))
-
-        if not candidatos:
+        mejores = recuperar(recuperadores, consulta)
+        if not mejores:
             return SIN_RESULTADOS, []
 
-        candidatos.sort(key=obtener_puntaje, reverse=True)
-        mejores = []
         fuentes = []
-        for fragmento, puntaje in candidatos[:K_FRAGMENTOS]:
-            mejores.append(fragmento)
+        for fragmento in mejores:
             fuentes.append(
                 {"fuente": fragmento.metadata["fuente"], "pagina": fragmento.metadata["pagina"]}
             )

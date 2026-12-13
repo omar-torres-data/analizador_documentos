@@ -103,7 +103,8 @@ PDF ──► lectura por página (pypdf) ──► fragmentos de 800 caracteres
 
 Pregunta ──► agente (LangChain) ──► ¿hace falta buscar?
                                      ├─ no ──► responde directamente
-                                     └─ sí ──► busca los 4 fragmentos más parecidos
+                                     └─ sí ──► búsqueda híbrida: BM25 + semántica (RRF)
+                                               ──► se queda con los 4 mejores fragmentos
                                                ──► responde citando las páginas
 ```
 
@@ -116,6 +117,7 @@ Pregunta ──► agente (LangChain) ──► ¿hace falta buscar?
 | Local | `intfloat/multilingual-e5-small` (abierto, multilingüe) | No | Gratis |
 | Voyage AI | `voyage-4` | Sí | Con cuota gratuita |
 
+- **Búsqueda híbrida:** combina BM25, que encuentra palabras exactas como siglas o términos técnicos, con la búsqueda semántica, que encuentra por significado. Las dos listas se fusionan con *Reciprocal Rank Fusion* (pesos `PESO_BM25` y `PESO_SEMANTICO`). Si ningún fragmento se relaciona con la pregunta, el asistente indica que no está en el documento. El índice BM25 se crea una vez por documento y se rehace al indexarlo, reemplazarlo o eliminarlo.
 - **Clasificación:** al cargar un PDF se detectan su especialidad, sus temas y un
   resumen breve. El documento se indexa una sola vez.
 - **Cuentas:** SQLite, con contraseñas cifradas mediante `scrypt`.
@@ -210,7 +212,7 @@ código:
 | Archivo | Qué se cambia |
 |---|---|
 | `modelos.py` | Modelos de lenguaje disponibles y modos de vectorización (agregar un modelo = una línea) |
-| `parametros.py` | Nombre de la aplicación, tamaño de los fragmentos, fragmentos por búsqueda |
+| `parametros.py` | Nombre de la aplicación, tamaño de los fragmentos, fragmentos por búsqueda y pesos de la búsqueda híbrida |
 | `resumen.py` | Idiomas y extensión de los resúmenes |
 | `ficha_tecnica.py` | Columnas del Excel y límite de documentos por colección |
 | `seguridad.py` | Reglas de contraseñas, vigencia de los códigos e intentos de inicio de sesión |

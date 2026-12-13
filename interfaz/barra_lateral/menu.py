@@ -9,7 +9,13 @@ from interfaz.barra_lateral.ajustes import (
     proveedor_actual,
     revisar_clave_voyage,
 )
-from interfaz.barra_lateral.biblioteca import dibujar_carga, listar_biblioteca, mostrar_avisos
+from interfaz.barra_lateral.biblioteca import (
+    dibujar_carga,
+    dibujar_eliminacion,
+    dibujar_reemplazos_pendientes,
+    listar_biblioteca,
+    mostrar_avisos,
+)
 from interfaz.barra_lateral.cuenta import dibujar_cuenta
 from interfaz.barra_lateral.selector_documento import dibujar_selector_documento
 from interfaz.componentes.logotipo import dibujar_logotipo
@@ -39,7 +45,7 @@ def dibujar_boton_nueva_conversacion():
 
 
 def dibujar_biblioteca(id_usuario):
-    """Dibuja la sección Biblioteca: carga de PDF y documento elegido.
+    """Dibuja la sección Biblioteca: carga, reemplazo y eliminación de PDF y documento elegido.
 
     Args:
         id_usuario: Dueño de la biblioteca.
@@ -49,8 +55,12 @@ def dibujar_biblioteca(id_usuario):
     """
     mostrar_notificaciones()
     dibujar_carga(id_usuario)
+    dibujar_reemplazos_pendientes(id_usuario)
     mostrar_avisos()
-    return dibujar_selector_documento(listar_biblioteca(id_usuario))
+    documento = dibujar_selector_documento(listar_biblioteca(id_usuario))
+    if documento:
+        dibujar_eliminacion(id_usuario, documento)
+    return documento
 
 
 def dibujar_pie():

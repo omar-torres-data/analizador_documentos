@@ -88,7 +88,7 @@ Dentro de la aplicación:
 
 | Lugar | Para qué |
 |---|---|
-| Menú lateral → **Biblioteca** | Agregar PDF y elegir el documento con el que se trabaja (el elegido queda resaltado) |
+| Menú lateral → **Biblioteca** | Agregar PDF y elegir el documento con el que se trabaja (el elegido queda resaltado). Si subes una versión nueva con el mismo nombre, puedes **reemplazar** la anterior; con **Eliminar documento** se borran el PDF y sus índices. Nada se borra sin que el usuario lo pida |
 | Menú lateral → **Ajustes** | Elegir el modelo de lenguaje y el modo de vectorización |
 | Menú lateral → **Cuenta** | Cambiar la contraseña o cerrar sesión |
 | Pestañas **Preguntas**, **Resumen** y **Ficha técnica** | Las tres herramientas |

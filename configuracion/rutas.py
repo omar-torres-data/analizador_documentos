@@ -1,7 +1,7 @@
 """Carpetas y archivos del proyecto.
 
 Los datos de cada usuario viven en datos/usuarios/<id>/:
-    documentos/                  Biblioteca: PDF para preguntas y resúmenes (no se borran)
+    documentos/                  Biblioteca: PDF para preguntas y resúmenes (solo el usuario los borra)
     base_vectorial/<modelo>/     Índices de Chroma (uno por modelo de embeddings)
     coleccion_bibliografica/     PDF de la matriz bibliográfica y su Excel
 """

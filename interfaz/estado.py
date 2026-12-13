@@ -44,6 +44,7 @@ def iniciar_estado():
         "avisos_documentos": [],
         "notificaciones": [],
         "version_cargador": 0,
+        "reemplazos_pendientes": [],
         # Resumen
         "resumen_generado": None,
         # Ficha técnica

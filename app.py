@@ -27,7 +27,7 @@ def dibujar_aplicacion(usuario):
     mostrar_encabezado(contexto["asistente"], contexto["documento"], contexto["modelo"])
 
     pestana_preguntas, pestana_resumen, pestana_ficha = st.tabs(
-        [":material/forum: Preguntas", ":material/summarize: Resumen", ":material/table_view: Ficha técnica"]
+        [":material/forum: Preguntas", ":material/translate: Resumen y traducción", ":material/table_view: Ficha técnica"]
     )
     with pestana_preguntas:
         dibujar_pestana_preguntas(contexto)

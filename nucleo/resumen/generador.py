@@ -61,7 +61,9 @@ def condensar_bloques(nombre_modelo, bloques, al_avanzar):
     return "\n\n".join(notas)
 
 
-def resumir_documento(nombre_modelo, ruta, idioma, paginas, al_avanzar=None):
+def resumir_documento(
+    nombre_modelo, ruta, idioma, paginas, al_avanzar=None, indicaciones="", pagina_inicial=None, pagina_final=None
+):
     """Resume un PDF en el idioma y la extensión pedidos.
 
     Los documentos que caben en un bloque se resumen en una sola llamada. Los
@@ -73,19 +75,24 @@ def resumir_documento(nombre_modelo, ruta, idioma, paginas, al_avanzar=None):
         idioma: Nombre del idioma, por ejemplo "Español".
         paginas: Páginas que debe ocupar el resumen.
         al_avanzar: Función opcional que recibe (hechos, total) para mostrar progreso.
+        indicaciones: Indicaciones extra del usuario (por ejemplo, un enfoque).
+        pagina_inicial: Primera página del original que se resume, o None.
+        pagina_final: Última página del original que se resume, o None.
 
     Returns:
-        str: Resumen en Markdown.
+        str: Resumen en Markdown; vacío si el rango no tiene texto digital.
 
     Raises:
         anthropic.APIError: Si falla la llamada al modelo.
     """
-    texto = leer_texto_por_paginas(ruta)
+    texto = leer_texto_por_paginas(ruta, pagina_inicial, pagina_final)
+    if not texto:
+        return ""
     bloques = dividir_en_bloques(texto, CARACTERES_POR_BLOQUE)
     if len(bloques) > 1:
         texto = condensar_bloques(nombre_modelo, bloques, al_avanzar)
     modelo = crear_modelo(nombre_modelo, calcular_max_tokens(paginas))
-    resumen = preguntar(modelo, instrucciones_resumen_final(ruta.name, idioma, paginas), texto)
+    resumen = preguntar(modelo, instrucciones_resumen_final(ruta.name, idioma, paginas, indicaciones), texto)
     if al_avanzar:
         al_avanzar(1, 1)
     return resumen

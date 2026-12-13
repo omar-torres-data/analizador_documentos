@@ -35,7 +35,7 @@ en su pestaña y **cada una con sus propios documentos**:
 | Herramienta | Dónde se suben los PDF | Carpeta |
 |---|---|---|
 | Preguntas | Menú lateral → **Biblioteca** | `datos/usuarios/<id>/preguntas/` (se indexan) |
-| Resumen | Dentro de la pestaña **Resumen** | `datos/usuarios/<id>/resumen/` (no se indexan) |
+| Resumen y traducción | Dentro de la pestaña **Resumen y traducción** | `datos/usuarios/<id>/resumen/` (no se indexan) |
 | Ficha técnica | Dentro de la pestaña **Ficha técnica** | `datos/usuarios/<id>/coleccion_bibliografica/` |
 
 Un documento subido para una herramienta no aparece en las otras. Nada se borra sin que
@@ -55,16 +55,27 @@ asistente adopta el rol que corresponde a su especialidad.
 - Recuerda la conversación. **Nueva conversación** empieza de cero.
 - Cada respuesta se puede descargar en PDF.
 
-### 2. Resumen
+### 2. Resumen y traducción
 
-Resume un PDF subido en la propia pestaña. Si se sube otro con el mismo nombre, se
-actualiza; cada documento se puede eliminar. El resumen se hace según lo que pida el usuario:
+Trabaja con los PDF subidos en la propia pestaña. Si se sube otro con el mismo nombre,
+se actualiza; cada documento se puede eliminar. Ofrece dos tareas:
 
-- **Extensión:** de 1 a 10 páginas.
-- **Idioma:** español, inglés, portugués o francés, sin importar el idioma del original.
-- **Formato:** PDF o Word.
+- **Resumen:** de 1 a 10 páginas. Los documentos largos se resumen primero por bloques
+  y luego se integran.
+- **Traducción completa:** traduce todo el texto, página por página, sin resumir. El
+  resultado marca el número de página del original. Se traduce solo el texto: imágenes,
+  tablas complejas y diseño no se copian.
 
-Los documentos largos se resumen primero por bloques y luego se integran.
+En ambos casos se elige el **idioma** (español, inglés, portugués o francés) y el
+**formato** (PDF o Word). Hay dos formas de pedirlo:
+
+- **Con selecciones:** tarea, páginas, idioma y formato, y el botón **Generar**.
+- **Con la caja de chat:** se escribe el pedido con palabras propias, por ejemplo
+  *"tradúcelo completo al inglés en Word"* o *"resumen de 2 páginas en portugués
+  enfocado en la metodología"*. Claude lo convierte en opciones, muestra lo que entendió
+  y lo ejecuta. Admite indicaciones extra (enfoque, estilo, terminología) y rangos de
+  páginas. Lo que no se mencione se toma de las selecciones. Las preguntas sobre el
+  contenido se dirigen a la pestaña Preguntas.
 
 ### 3. Ficha técnica (matriz bibliográfica)
 
@@ -102,7 +113,7 @@ Dentro de la aplicación:
 | Menú lateral → **Biblioteca** | Documentos de la pestaña Preguntas: agregar PDF y elegir el documento con el que se conversa (el elegido queda resaltado). Si subes una versión nueva con el mismo nombre, puedes **reemplazar** la anterior; con **Eliminar documento** se borran el PDF y sus índices. Nada se borra sin que el usuario lo pida |
 | Menú lateral → **Ajustes** | Elegir el modelo de lenguaje y el modo de vectorización |
 | Menú lateral → **Cuenta** | Cambiar la contraseña o cerrar sesión |
-| Pestañas **Preguntas**, **Resumen** y **Ficha técnica** | Las tres herramientas |
+| Pestañas **Preguntas**, **Resumen y traducción** y **Ficha técnica** | Las tres herramientas |
 
 ---
 
@@ -224,7 +235,7 @@ código:
 |---|---|
 | `modelos.py` | Modelos de lenguaje disponibles y modos de vectorización (agregar un modelo = una línea) |
 | `parametros.py` | Nombre de la aplicación, tamaño de los fragmentos, fragmentos por búsqueda y pesos de la búsqueda híbrida |
-| `resumen.py` | Idiomas y extensión de los resúmenes |
+| `resumen.py` | Tareas, idiomas, extensión de los resúmenes y parámetros de la traducción |
 | `ficha_tecnica.py` | Columnas del Excel y límite de documentos por colección |
 | `seguridad.py` | Reglas de contraseñas, vigencia de los códigos e intentos de inicio de sesión |
 | `correo.py` | Textos de los correos y modo de prueba sin servidor de correo |
@@ -248,7 +259,7 @@ nucleo/                 Lógica de la aplicación, independiente de la interfaz
   documentos/           Lectura de PDF, fragmentación, clasificación e indexación
   ia/                   Creación del modelo de lenguaje y de los embeddings
   preguntas/            Agente, herramienta de búsqueda, instrucciones y conversación
-  resumen/              Generación de resúmenes
+  resumen/              Resúmenes, traducción completa e interpretación de pedidos
   ficha/                Colección bibliográfica, metadatos, DOI/enlaces y ficha técnica
   exportacion/          Archivos PDF, Word y Excel
   usuarios/             Registro, inicio de sesión, recuperación y repositorio de datos
@@ -256,7 +267,7 @@ nucleo/                 Lógica de la aplicación, independiente de la interfaz
 interfaz/               Interfaz en Streamlit
   acceso/               Iniciar sesión, crear cuenta, confirmar correo, recuperar contraseña
   barra_lateral/        Biblioteca, selector de documento, ajustes y cuenta
-  pestanas/             Preguntas, Resumen y Ficha técnica
+  pestanas/             Preguntas, Resumen y traducción, y Ficha técnica
   componentes/          Logotipo, encabezado y avisos
 
 datos/                  Se crea al usar la app (no se sube a GitHub)

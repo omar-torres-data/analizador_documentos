@@ -38,9 +38,10 @@ def mostrar_detalle(documento):
         documento: Perfil del documento.
     """
     especialidad = obtener_especialidad(documento["especialidad"])
-    st.caption(
-        f"{documento['resumen']}  \n"
-        f"{documento['paginas']} páginas · especialidad: {especialidad['nombre']}"
+    # Dentro del desplegable, st.caption toma un gris que no se lee sobre el fondo oscuro.
+    st.markdown(
+        f":small[{documento['resumen']}]  \n"
+        f":small[{documento['paginas']} páginas · especialidad: {especialidad['nombre']}]"
     )
 
 
@@ -69,7 +70,7 @@ def dibujar_selector_documento(documentos):
     elegida = st.session_state[CLAVE_DOCUMENTO]
     etiqueta = formatear_documento(elegida) if elegida else "Elegir documento"
     with st.popover(etiqueta, icon=":material/folder_open:", width="stretch", key="popover_documento"):
-        st.caption(f"Tu biblioteca · {len(documentos)} documentos. Pulsa el que quieres consultar.")
+        st.markdown(f":small[Tu biblioteca · {len(documentos)} documentos. Pulsa el que quieres consultar.]")
         elegida = st.pills(
             "Documento",
             list(por_coleccion),

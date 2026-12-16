@@ -62,6 +62,22 @@ def extraer_fuentes(mensajes_turno):
     return fuentes, busco
 
 
+def extraer_diagnostico(mensajes_turno):
+    """Reúne, en el orden de la búsqueda, cada fragmento entregado al modelo con su nota.
+
+    Args:
+        mensajes_turno: Mensajes del turno actual.
+
+    Returns:
+        list[dict]: Un diccionario por fragmento con fuente, pagina y nota.
+    """
+    fragmentos = []
+    for mensaje in mensajes_turno:
+        if isinstance(mensaje, ToolMessage):
+            fragmentos.extend(mensaje.artifact or [])
+    return fragmentos
+
+
 def enviar_mensaje(agente, texto, id_conversacion):
     """Envía un mensaje al agente dentro de una conversación.
 
@@ -71,8 +87,8 @@ def enviar_mensaje(agente, texto, id_conversacion):
         id_conversacion: thread_id de la conversación actual.
 
     Returns:
-        dict: Claves respuesta (texto), fuentes (lista de {fuente, pagina})
-            y busco (bool).
+        dict: Claves respuesta (texto), fuentes (lista de {fuente, pagina}),
+            busco (bool) y diagnostico (fragmentos en orden, con su nota).
 
     Raises:
         anthropic.APIError: Si falla la llamada al modelo.
@@ -82,4 +98,9 @@ def enviar_mensaje(agente, texto, id_conversacion):
     mensajes_turno = obtener_mensajes_del_turno(resultado["messages"])
     fuentes, busco = extraer_fuentes(mensajes_turno)
     respuesta = resultado["messages"][-1].text
-    return {"respuesta": respuesta, "fuentes": fuentes, "busco": busco}
+    return {
+        "respuesta": respuesta,
+        "fuentes": fuentes,
+        "busco": busco,
+        "diagnostico": extraer_diagnostico(mensajes_turno),
+    }

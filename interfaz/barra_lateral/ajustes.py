@@ -1,11 +1,13 @@
-"""Sección Ajustes: modelo de Claude y modo de vectorización."""
+"""Sección Ajustes: modelo de Claude, modo de vectorización y estado del reranker."""
 
 import streamlit as st
 
 from configuracion.entorno import VARIABLE_VOYAGE, hay_clave_voyage
 from configuracion.modelos import MODELOS_DISPONIBLES, OPCIONES_EMBEDDINGS, obtener_modelo_embeddings
+from configuracion.parametros import MODELO_RERANKER, USAR_RERANKER
 from interfaz.estado import CLAVE_MODELO, CLAVE_VECTORIZACION
 from interfaz.formato import formatear_modelo, formatear_proveedor
+from nucleo.preguntas.recuperacion.fabrica import reranker_activo
 
 
 def proveedor_actual():
@@ -40,6 +42,20 @@ def revisar_clave_voyage():
     return False
 
 
+def mostrar_estado_reranker():
+    """Indica si el reranker está en uso o por qué no se usa."""
+    if not USAR_RERANKER:
+        return
+    if reranker_activo():
+        st.caption(f":material/sort: Reranker {MODELO_RERANKER}")
+        return
+    st.warning(
+        f"El reranker no se usará: falta la variable {VARIABLE_VOYAGE[0]} de Voyage AI. "
+        "Se usa solo la búsqueda híbrida.",
+        icon=":material/key_off:",
+    )
+
+
 def dibujar_ajustes(falta_clave):
     """Dibuja el desplegable con el modelo de Claude y el modo de vectorización.
 
@@ -70,3 +86,4 @@ def dibujar_ajustes(falta_clave):
                 icon=":material/key_off:",
             )
         st.caption(f":material/hub: {obtener_modelo_embeddings(proveedor_actual())}")
+        mostrar_estado_reranker()

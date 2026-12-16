@@ -3,10 +3,12 @@
 import streamlit as st
 from langgraph.checkpoint.memory import InMemorySaver
 
+from configuracion.modelos import obtener_umbral
 from configuracion.rutas import ARCHIVO_BASE_DATOS, obtener_carpeta_base_vectorial
-from nucleo.documentos.almacen import crear_cliente
+from nucleo.documentos.almacen import abrir_base, crear_cliente
 from nucleo.ia.modelos import crear_embeddings, crear_modelo
-from nucleo.preguntas.recuperador_hibrido import crear_bm25, leer_fragmentos
+from nucleo.preguntas.recuperacion.fabrica import crear_recuperador
+from nucleo.preguntas.recuperacion.hibrido import crear_bm25, leer_fragmentos
 from nucleo.usuarios.repositorio_sqlite import RepositorioSqlite
 
 
@@ -52,8 +54,24 @@ def obtener_bm25(id_usuario, proveedor, nombre_coleccion):
     return crear_bm25(leer_fragmentos(obtener_cliente_chroma(id_usuario, proveedor), nombre_coleccion))
 
 
-def invalidar_bm25(id_usuario, proveedor, nombre_coleccion):
-    """Borra de la caché el índice BM25 de un documento que se indexó, reemplazó o eliminó.
+@st.cache_resource(show_spinner=False, max_entries=64)
+def obtener_recuperador(id_usuario, proveedor, nombre_coleccion):
+    """Crea una sola vez el recuperador (búsqueda híbrida y, si está activo, reranker) de cada documento.
+
+    Args:
+        id_usuario: Dueño de la biblioteca.
+        proveedor: "local" o "voyage".
+        nombre_coleccion: Colección del documento.
+
+    Returns:
+        Recuperador: Estrategia de recuperación del documento.
+    """
+    base = abrir_base(obtener_cliente_chroma(id_usuario, proveedor), nombre_coleccion, obtener_embeddings(proveedor))
+    return crear_recuperador(base, obtener_bm25(id_usuario, proveedor, nombre_coleccion), obtener_umbral(proveedor))
+
+
+def invalidar_recuperadores(id_usuario, proveedor, nombre_coleccion):
+    """Borra de la caché el índice BM25 y el recuperador de un documento que se indexó, reemplazó o eliminó.
 
     Args:
         id_usuario: Dueño de la biblioteca.
@@ -61,6 +79,7 @@ def invalidar_bm25(id_usuario, proveedor, nombre_coleccion):
         nombre_coleccion: Colección del documento.
     """
     obtener_bm25.clear(id_usuario, proveedor, nombre_coleccion)
+    obtener_recuperador.clear(id_usuario, proveedor, nombre_coleccion)
 
 
 @st.cache_resource(show_spinner=False)

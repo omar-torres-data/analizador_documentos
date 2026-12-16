@@ -125,8 +125,10 @@ PDF ──► lectura por página (pypdf) ──► fragmentos de 800 caracteres
 
 Pregunta ──► agente (LangChain) ──► ¿hace falta buscar?
                                      ├─ no ──► responde directamente
-                                     └─ sí ──► búsqueda híbrida: BM25 + semántica (RRF)
-                                               ──► se queda con los 4 mejores fragmentos
+                                     └─ sí ──► etapa 1: búsqueda híbrida BM25 + semántica (RRF)
+                                               ──► etapa 2: reranker (Voyage rerank-3-lite)
+                                               ──► los 3 mejores que superan el umbral
+                                               ──► responde citando las páginas
                                                ──► responde citando las páginas
 ```
 
@@ -139,7 +141,22 @@ Pregunta ──► agente (LangChain) ──► ¿hace falta buscar?
 | Local | `intfloat/multilingual-e5-small` (abierto, multilingüe) | No | Gratis |
 | Voyage AI | `voyage-4` | Sí | Con cuota gratuita |
 
-- **Búsqueda híbrida:** combina BM25, que encuentra palabras exactas como siglas o términos técnicos, con la búsqueda semántica, que encuentra por significado. Las dos listas se fusionan con *Reciprocal Rank Fusion* (pesos `PESO_BM25` y `PESO_SEMANTICO`). Si ningún fragmento se relaciona con la pregunta, el asistente indica que no está en el documento. El índice BM25 se crea una vez por documento y se rehace al indexarlo, reemplazarlo o eliminarlo.
+- **Recuperación en dos etapas:**
+  1. **Búsqueda híbrida:** combina BM25, que encuentra palabras exactas como siglas o
+     términos técnicos, con la búsqueda semántica, que encuentra por significado. Cada una
+     trae 10 candidatos (`K_CANDIDATOS`) y se fusionan con *Reciprocal Rank Fusion*.
+  2. **Reranking:** el reranker de Voyage AI (`rerank-3-lite`) reordena **solo esos
+     candidatos** y les pone una nota de 0 a 1. Pasan los 3 mejores (`K_FINAL`) con nota
+     de al menos 0.5 (`UMBRAL_RELEVANCIA`). Si ninguno la alcanza, el asistente indica que
+     no está en el documento.
+
+  El reranker se desactiva con `USAR_RERANKER = False`. Sin él, o si falta
+  `VOYAGE_API_KEY` (se avisa en **Ajustes**), se usan los 3 primeros de la búsqueda
+  híbrida con sus filtros de relevancia. Con el plan gratuito de Voyage (sin método de
+  pago) el límite es de 3 solicitudes por minuto. Si se supera, la app pide esperar un
+  minuto. `MODO_DIAGNOSTICO = True` muestra la página y la nota de cada fragmento en un
+  desplegable debajo de la respuesta. Los índices y recuperadores se guardan en caché por
+  documento y se rehacen al indexarlo, reemplazarlo o eliminarlo.
 - **Clasificación:** al cargar un PDF se detectan su especialidad, sus temas y un
   resumen breve. El documento se indexa una sola vez.
 - **Cuentas:** SQLite, con contraseñas cifradas mediante `scrypt`.
@@ -189,6 +206,16 @@ streamlit run app.py
 Abre `http://localhost:8501`. Si no configuraste el correo (`SMTP_*`), en el equipo local
 el código de recuperación de contraseña se muestra en pantalla para poder probar.
 
+### Pruebas unitarias
+
+```bash
+pip install -r requirements-dev.txt
+python -m pytest tests
+```
+
+Usan dobles de prueba y no llaman a ninguna API: preprocesamiento, filtro por umbral,
+recuperación con y sin reranker, y la herramienta del agente sin fragmentos aprobados.
+
 ---
 
 ## Despliegue en Streamlit Community Cloud
@@ -234,7 +261,7 @@ código:
 | Archivo | Qué se cambia |
 |---|---|
 | `modelos.py` | Modelos de lenguaje disponibles y modos de vectorización (agregar un modelo = una línea) |
-| `parametros.py` | Nombre de la aplicación, tamaño de los fragmentos, fragmentos por búsqueda y pesos de la búsqueda híbrida |
+| `parametros.py` | Nombre de la aplicación, tamaño de los fragmentos, búsqueda en dos etapas (candidatos, pesos, reranker, umbral, fragmentos finales) y modo diagnóstico |
 | `resumen.py` | Tareas, idiomas, extensión de los resúmenes y parámetros de la traducción |
 | `ficha_tecnica.py` | Columnas del Excel y límite de documentos por colección |
 | `seguridad.py` | Reglas de contraseñas, vigencia de los códigos e intentos de inicio de sesión |
@@ -252,6 +279,8 @@ La apariencia (colores y tipografías) está en `.streamlit/config.toml`.
 ```
 app.py                  Punto de entrada: pantalla de acceso o aplicación con 3 pestañas
 requirements.txt        Dependencias
+requirements-dev.txt    Dependencias de desarrollo (pytest)
+tests/                  Pruebas unitarias con dobles de prueba
 
 configuracion/          Valores ajustables (ver la tabla anterior)
 
@@ -259,6 +288,7 @@ nucleo/                 Lógica de la aplicación, independiente de la interfaz
   documentos/           Lectura de PDF, fragmentación, clasificación e indexación
   ia/                   Creación del modelo de lenguaje y de los embeddings
   preguntas/            Agente, herramienta de búsqueda, instrucciones y conversación
+    recuperacion/       Búsqueda híbrida, rerankers, filtro por umbral y fábrica de recuperadores
   resumen/              Resúmenes, traducción completa e interpretación de pedidos
   ficha/                Colección bibliográfica, metadatos, DOI/enlaces y ficha técnica
   exportacion/          Archivos PDF, Word y Excel

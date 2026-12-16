@@ -6,20 +6,11 @@ import anthropic
 import streamlit as st
 import voyageai.error
 
-from configuracion.modelos import obtener_umbral
-from configuracion.parametros import LONGITUD_MAXIMA_MENSAJE
+from configuracion.parametros import LONGITUD_MAXIMA_MENSAJE, MODO_DIAGNOSTICO
 from interfaz.componentes.avisos import mostrar_advertencia, mostrar_estado_vacio, mostrar_fuentes
 from interfaz.estado import agregar_mensaje
 from interfaz.formato import nombre_corto_modelo
-from interfaz.recursos import (
-    obtener_bm25,
-    obtener_checkpointer,
-    obtener_cliente_chroma,
-    obtener_embeddings,
-    obtener_modelo,
-)
-from nucleo.documentos.almacen import abrir_base
-from nucleo.preguntas.recuperador_hibrido import crear_recuperador_hibrido
+from interfaz.recursos import obtener_checkpointer, obtener_modelo, obtener_recuperador
 from nucleo.exportacion.pdf_respuesta import generar_pdf_respuesta
 from nucleo.preguntas.conversacion import enviar_mensaje
 from nucleo.preguntas.fabrica import crear_agente
@@ -67,20 +58,12 @@ def obtener_agente(contexto):
     if st.session_state["agente"] is not None and st.session_state["firma_agente"] == firma:
         return st.session_state["agente"]
 
-    id_usuario = contexto["id_usuario"]
-    proveedor = contexto["proveedor"]
-    cliente = obtener_cliente_chroma(id_usuario, proveedor)
-    embeddings = obtener_embeddings(proveedor)
-    umbral = obtener_umbral(proveedor)
-    recuperadores = []
-    for documento in contexto["documentos"]:
-        coleccion = documento["coleccion"]
-        base = abrir_base(cliente, coleccion, embeddings)
-        bm25 = obtener_bm25(id_usuario, proveedor, coleccion)
-        recuperadores.append(crear_recuperador_hibrido(base, bm25, umbral))
+    # La app trabaja con un documento a la vez.
+    documento = contexto["documentos"][0]
+    recuperador = obtener_recuperador(contexto["id_usuario"], contexto["proveedor"], documento["coleccion"])
     agente = crear_agente(
         obtener_modelo(contexto["modelo"]),
-        recuperadores,
+        recuperador,
         contexto["asistente"],
         contexto["documentos"],
         obtener_checkpointer(),
@@ -110,6 +93,38 @@ def mostrar_boton_pdf(mensaje):
     )
 
 
+def formatear_nota(nota):
+    """Nota del reranker con dos decimales, o un guion si no hay reranker.
+
+    Args:
+        nota: Nota de 0 a 1, o None.
+
+    Returns:
+        str: Por ejemplo "0.87" o "—".
+    """
+    return "—" if nota is None else f"{nota:.2f}"
+
+
+def mostrar_diagnostico(fragmentos):
+    """En modo diagnóstico, muestra la página y la nota de cada fragmento, aparte de la respuesta.
+
+    Args:
+        fragmentos: Lista de {fuente, pagina, nota} en el orden de la búsqueda, o None
+            si el agente no buscó.
+    """
+    if not MODO_DIAGNOSTICO or fragmentos is None:
+        return
+    with st.expander("Diagnóstico de la búsqueda", icon=":material/troubleshoot:"):
+        if not fragmentos:
+            st.caption("Ningún fragmento superó los filtros de relevancia.")
+            return
+        for posicion, fragmento in enumerate(fragmentos, start=1):
+            st.caption(
+                f"{posicion}. {fragmento['fuente']} · página {fragmento['pagina']} · "
+                f"nota {formatear_nota(fragmento.get('nota'))}"
+            )
+
+
 def mostrar_mensaje_asistente(mensaje):
     """Dibuja el contenido de un mensaje del asistente.
 
@@ -121,6 +136,7 @@ def mostrar_mensaje_asistente(mensaje):
         return
     st.markdown(mensaje["contenido"])
     mostrar_fuentes(mensaje.get("fuentes", []))
+    mostrar_diagnostico(mensaje.get("diagnostico"))
     mostrar_boton_pdf(mensaje)
 
 
@@ -181,6 +197,8 @@ def responder(pregunta, contexto):
 
         mensaje["contenido"] = resultado["respuesta"]
         mensaje["fuentes"] = resultado["fuentes"]
+        # Sin búsqueda (por ejemplo, un saludo) no hay nada que diagnosticar.
+        mensaje["diagnostico"] = resultado["diagnostico"] if resultado["busco"] else None
         mensaje["pdf"] = generar_pdf_respuesta(
             pregunta,
             resultado["respuesta"],

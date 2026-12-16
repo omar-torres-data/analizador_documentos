@@ -10,7 +10,7 @@ from configuracion.modelos import MODELO_CLASIFICADOR, OPCIONES_EMBEDDINGS, obte
 from configuracion.rutas import obtener_carpeta_preguntas
 from interfaz.barra_lateral.ajustes import proveedor_actual
 from interfaz.estado import CLAVE_DOCUMENTO, limpiar_avisos, notificar, registrar_aviso
-from interfaz.recursos import obtener_cliente_chroma, obtener_embeddings, obtener_modelo, invalidar_bm25
+from interfaz.recursos import invalidar_recuperadores, obtener_cliente_chroma, obtener_embeddings, obtener_modelo
 from nucleo.documentos.almacen import listar_documentos
 from nucleo.documentos.indexador import ESTADO_ESCANEADO, ESTADO_EXISTENTE, ESTADO_INDEXADO, indexar_documento
 from nucleo.documentos.mantenimiento import buscar_version_anterior, eliminar_documento
@@ -35,14 +35,14 @@ def actualizar_indices(id_usuario, nombre_coleccion):
     """Descarta los índices en memoria de un documento que cambió.
 
     Así ninguna búsqueda usa fragmentos de una versión anterior: el índice BM25
-    se vuelve a crear y el agente se arma de nuevo en la siguiente pregunta.
+    y el recuperador se vuelven a crear y el agente se arma de nuevo en la siguiente pregunta.
 
     Args:
         id_usuario: Dueño de la biblioteca.
         nombre_coleccion: Colección del documento indexado, reemplazado o eliminado.
     """
     for proveedor in OPCIONES_EMBEDDINGS:
-        invalidar_bm25(id_usuario, proveedor, nombre_coleccion)
+        invalidar_recuperadores(id_usuario, proveedor, nombre_coleccion)
     st.session_state["agente"] = None
 
 
